@@ -1,7 +1,5 @@
 # xformers-mars
 
-[中文版](README_CN.md)
-
 ## 1. 概述
 
 xFormers is Meta AI Research's composable Transformer operators and components
@@ -21,8 +19,7 @@ pure CPU C++, and GPU attention is delegated to the `flash_attn` package.
 
 | 分支 | 上游版本 | 状态 | 要点 |
 |---|---|---|---|
-| `main` | 0.0.22 | 支持 | 当前版本线：CPU-only native + flash_attn 委派 + hcTriton 核 |
-| `0.0.22` | 0.0.22 | 支持 | 与 main 同内容的版本分支 |
+| `0.0.22` | 0.0.22 | 支持 | 本分支版本线：CPU-only native + flash_attn 委派 + hcTriton 核 |
 
 ## 2. 特性
 
