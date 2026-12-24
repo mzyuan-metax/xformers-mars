@@ -1,0 +1,16 @@
+# xformers-mars 运行/构建依赖（单一事实源；精确版本 = 真机验证环境口径）
+# 平台栈组件（随 Mars HTHPCC 栈提供，不经 pip wheelhouse）：
+#   torch   2.13.1+torch2.13.1-hpcc3.10.2.6   （hpcc 版 PyTorch）
+#   triton  3.6.0                              （hcTriton，mars 后端 JIT）
+# GPU attention 委派目标：
+flash_attn==2.6.3+torch2.13
+# 运行/构建依赖：
+numpy==2.5.5
+scipy==1.18.1
+tqdm==4.70.2          # flash_attn import 链依赖（缺失会静默降级，KI-XF-03）
+packaging==26.4
+setuptools==84.2.1
+wheel==0.48.0
+cmake==4.5.1          # 构建期
+ninja==1.13.2         # 构建期
+pytest==9.2.0         # 测试期

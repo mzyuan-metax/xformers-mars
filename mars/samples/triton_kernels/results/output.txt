@@ -1,0 +1,32 @@
+/home/test/venv-xformers/lib/python3.12/site-packages/xformers/ops/swiglu_op.py:106: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+  @torch.cuda.amp.custom_fwd
+/home/test/venv-xformers/lib/python3.12/site-packages/xformers/ops/swiglu_op.py:127: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  @torch.cuda.amp.custom_bwd
+/home/test/venv-xformers/lib/python3.12/site-packages/xformers/triton/softmax.py:30: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+  @custom_fwd(cast_inputs=torch.float16 if _triton_softmax_fp16_enabled else None)
+/home/test/venv-xformers/lib/python3.12/site-packages/xformers/triton/softmax.py:86: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  @custom_bwd
+Triton is not available, some optimizations will not be enabled.
+This is just a warning: No module named 'triton.ops'
+Blocksparse is not available: triton.ops.blocksparse is missing
+/home/test/venv-xformers/lib/python3.12/site-packages/xformers/triton/layer_norm.py:32: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+  @custom_fwd(cast_inputs=torch.float16 if _triton_layernorm_fp16_enabled else None)
+/home/test/venv-xformers/lib/python3.12/site-packages/xformers/triton/layer_norm.py:91: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  @custom_bwd
+/home/test/venv-xformers/lib/python3.12/site-packages/xformers/triton/dropout.py:27: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+  @custom_fwd(cast_inputs=torch.float16)
+/home/test/venv-xformers/lib/python3.12/site-packages/xformers/triton/dropout.py:79: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  @custom_bwd
+/home/test/venv-xformers/lib/python3.12/site-packages/xformers/triton/fused_linear_layer.py:21: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+  @custom_fwd(cast_inputs=torch.float16)
+/home/test/venv-xformers/lib/python3.12/site-packages/xformers/triton/fused_linear_layer.py:49: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  @custom_bwd
+Triton softmax kernel register spillover or invalid image caught.Deactivating this kernel, please file an issue int the xFormers repository
+Triton Error [HPCC]: invalid configuration argument
+device: Mars GPU (capability [8, 0])
+triton: xformers.triton (hcTriton backend)
+[softmax]    fp16 vs fp32 ref: max_diff=1.260e-05
+[layer_norm] fp16 vs fp32 ref: max_diff=9.766e-04
+[RMSNorm]    fp16 vs fp32 ref: max_diff=9.737e-04
+[dropout]    p=0.5 zero_rate=0.4854
+DEMO_DONE

@@ -1,0 +1,12 @@
+/home/test/venv-xformers/lib/python3.12/site-packages/xformers/ops/swiglu_op.py:106: FutureWarning: `torch.cuda.amp.custom_fwd(args...)` is deprecated. Please use `torch.amp.custom_fwd(args..., device_type='cuda')` instead.
+  @torch.cuda.amp.custom_fwd
+/home/test/venv-xformers/lib/python3.12/site-packages/xformers/ops/swiglu_op.py:127: FutureWarning: `torch.cuda.amp.custom_bwd(args...)` is deprecated. Please use `torch.amp.custom_bwd(args..., device_type='cuda')` instead.
+  @torch.cuda.amp.custom_bwd
+/home/test/venv-xformers/lib/python3.12/site-packages/torch/nn/functional.py:6559: UserWarning: 1Torch was not compiled with memory efficient attention. (Triggered internally at /home/test/mars-build/src-2.13/pytorch-mars/aten/src/ATen/native/transformers/cuda/sdp_utils.cpp:1018.)
+  return _scaled_dot_product_attention(query, key, value, attn_mask, dropout_p, is_causal, scale = scale, enable_gqa = enable_gqa)
+device: Mars GPU (capability [8, 0])
+xformers: xformers.ops.fmha
+[  float16] fwd vs SDPA: max_diff=0.000e+00 | vs flash_attn direct: 0.000e+00 | causal vs SDPA: 0.000e+00
+[ bfloat16] fwd vs SDPA: max_diff=0.000e+00 | vs flash_attn direct: 0.000e+00 | causal vs SDPA: 0.000e+00
+[  float32] fwd vs SDPA: max_diff=3.994e-03 | flash direct: FlashAttention only support fp16 and bf1 | causal vs SDPA: 1.156e-02
+DEMO_DONE

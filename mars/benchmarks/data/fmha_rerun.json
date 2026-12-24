@@ -1,0 +1,244 @@
+{
+ "bench": "fmha_delegation_throughput",
+ "device": "Mars GPU",
+ "capability": [
+  8,
+  0
+ ],
+ "torch": "2.13.1+torch2.13.1-hpcc3.10.2.6",
+ "iters": 20,
+ "warmup": 5,
+ "flops_formula": "fwd=4*B*H*S^2*D",
+ "results": [
+  {
+   "shape": [
+    2,
+    1024,
+    8,
+    64
+   ],
+   "dtype": "float16",
+   "flops_fwd": 4294967296.0,
+   "xformers_delegated": {
+    "sec": 0.00016562030068598688,
+    "tflops": 25.93261380525556
+   },
+   "flash_attn_direct": {
+    "sec": 7.616289949510246e-05,
+    "tflops": 56.39185646124438
+   },
+   "torch_sdpa": {
+    "sec": 7.11551503627561e-05,
+    "tflops": 60.36059616350784
+   },
+   "delegation_overhead_ratio": 2.1745535133761136
+  },
+  {
+   "shape": [
+    2,
+    1024,
+    8,
+    64
+   ],
+   "dtype": "bfloat16",
+   "flops_fwd": 4294967296.0,
+   "xformers_delegated": {
+    "sec": 7.315495022339747e-05,
+    "tflops": 58.71054908634633
+   },
+   "flash_attn_direct": {
+    "sec": 7.165114948293194e-05,
+    "tflops": 59.94275495919443
+   },
+   "torch_sdpa": {
+    "sec": 7.216755038825795e-05,
+    "tflops": 59.513829593678636
+   },
+   "delegation_overhead_ratio": 1.0209878104024521
+  },
+  {
+   "shape": [
+    2,
+    2048,
+    8,
+    64
+   ],
+   "dtype": "float16",
+   "flops_fwd": 17179869184.0,
+   "xformers_delegated": {
+    "sec": 0.0002037212994764559,
+    "tflops": 84.33025524650887
+   },
+   "flash_attn_direct": {
+    "sec": 0.0002016394995735027,
+    "tflops": 85.20091162861424
+   },
+   "torch_sdpa": {
+    "sec": 0.000202167549286969,
+    "tflops": 84.97837187319237
+   },
+   "delegation_overhead_ratio": 1.010324365550185
+  },
+  {
+   "shape": [
+    2,
+    2048,
+    8,
+    64
+   ],
+   "dtype": "bfloat16",
+   "flops_fwd": 17179869184.0,
+   "xformers_delegated": {
+    "sec": 0.00020731245022034272,
+    "tflops": 82.86945220000207
+   },
+   "flash_attn_direct": {
+    "sec": 0.00020492004987318068,
+    "tflops": 83.83693637900313
+   },
+   "torch_sdpa": {
+    "sec": 0.00020625835022656248,
+    "tflops": 83.29296324308295
+   },
+   "delegation_overhead_ratio": 1.0116747987746568
+  },
+  {
+   "shape": [
+    1,
+    4096,
+    8,
+    64
+   ],
+   "dtype": "float16",
+   "flops_fwd": 34359738368.0,
+   "xformers_delegated": {
+    "sec": 0.000389000000723172,
+    "tflops": 88.32837610314498
+   },
+   "flash_attn_direct": {
+    "sec": 0.0003870433996780775,
+    "tflops": 88.77489810336162
+   },
+   "torch_sdpa": {
+    "sec": 0.00038779614988015965,
+    "tflops": 88.60257735570134
+   },
+   "delegation_overhead_ratio": 1.0050552497387162
+  },
+  {
+   "shape": [
+    1,
+    4096,
+    8,
+    64
+   ],
+   "dtype": "bfloat16",
+   "flops_fwd": 34359738368.0,
+   "xformers_delegated": {
+    "sec": 0.00039772244927007707,
+    "tflops": 86.39124703938376
+   },
+   "flash_attn_direct": {
+    "sec": 0.0003945482996641658,
+    "tflops": 87.08626649068454
+   },
+   "torch_sdpa": {
+    "sec": 0.00039477810059906915,
+    "tflops": 87.03557344204167
+   },
+   "delegation_overhead_ratio": 1.008045021632619
+  },
+  {
+   "shape": [
+    2,
+    1024,
+    8,
+    128
+   ],
+   "dtype": "float16",
+   "flops_fwd": 8589934592.0,
+   "xformers_delegated": {
+    "sec": 0.00012601435009855776,
+    "tflops": 68.16632062365659
+   },
+   "flash_attn_direct": {
+    "sec": 0.00012295834894757718,
+    "tflops": 69.86052322207324
+   },
+   "torch_sdpa": {
+    "sec": 0.000123433000408113,
+    "tflops": 69.59188032048682
+   },
+   "delegation_overhead_ratio": 1.0248539540188808
+  },
+  {
+   "shape": [
+    2,
+    1024,
+    8,
+    128
+   ],
+   "dtype": "bfloat16",
+   "flops_fwd": 8589934592.0,
+   "xformers_delegated": {
+    "sec": 0.0001349397993180901,
+    "tflops": 63.65753199136727
+   },
+   "flash_attn_direct": {
+    "sec": 0.0001374885003315285,
+    "tflops": 62.47747681651146
+   },
+   "torch_sdpa": {
+    "sec": 0.00013798364961985498,
+    "tflops": 62.25327867225772
+   },
+   "delegation_overhead_ratio": 0.981462442260315
+  },
+  {
+   "shape": [
+    1,
+    2048,
+    8,
+    128
+   ],
+   "dtype": "float16",
+   "flops_fwd": 17179869184.0,
+   "xformers_delegated": {
+    "sec": 0.00024122469912981614,
+    "tflops": 71.21936205527021
+   },
+   "flash_attn_direct": {
+    "sec": 0.00023935630015330388,
+    "tflops": 71.77529554474467
+   },
+   "torch_sdpa": {
+    "sec": 0.00023946264991536736,
+    "tflops": 71.743418817389
+   },
+   "delegation_overhead_ratio": 1.0078059318903057
+  },
+  {
+   "shape": [
+    1,
+    2048,
+    8,
+    128
+   ],
+   "dtype": "bfloat16",
+   "flops_fwd": 17179869184.0,
+   "xformers_delegated": {
+    "sec": 0.00025307109899586067,
+    "tflops": 67.88554383399189
+   },
+   "flash_attn_direct": {
+    "sec": 0.00025094180018641054,
+    "tflops": 68.46156826498432
+   },
+   "torch_sdpa": {
+    "sec": 0.00025168044958263637,
+    "tflops": 68.26064246344724
+   },
+   "delegation_overhead_ratio": 1.0084852296742448
+  }
+ ]
+}
