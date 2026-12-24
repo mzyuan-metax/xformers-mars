@@ -190,7 +190,8 @@ FusedDropoutBias 用例后 run4（71/71，RUN_ALL: PASS）；期间修复 flock 
 | 日期 | 场景 | 结论 | 误报定性 | 处理 |
 |---|---|---|---|---|
 | 2026-12-25 | 推送前全树审计（audit.sh，main 工作树） | 首跑 FAIL → 处理后 **AUDIT PASS**（六项全清） | 首跑命中 2 条：`mars/tests/results/` 下测试产物 JSON 含设备名硬件型号标识（X 系型号字面量）——**真命中**（产物含型号），非误报 | results/ 加入 .gitignore + 删除本地产物副本 + demo/bench 脚本设备名泛称化（"Mars GPU"）；复跑 PASS |
-| 2026-12-25 | commit message 文本审计（audit.sh --text，3 条提交信息） | 见提交前核验 | — | 零版本号/零厂商标识/零型号 |
+| 2026-12-25 | commit message 文本审计（audit.sh --text，4 条提交信息） | **全过**（零版本号/零厂商标识/零型号） | — | 提交前逐条核验通过 |
+| 2026-12-25 | 推送核验（GitHub + Gitee 双端） | main/0.0.22 fast-forward 推送成功；tag v0.0.22 SHA 比对一致（7981fa7，未移动）；Gitee SSH（id_rsa + -F /dev/null）同步 | — | 双端 refs 回读核验 |
 
 ## 7. 已知限制 / 边界
 
