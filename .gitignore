@@ -17,6 +17,9 @@ compile_commands.json
 # Pytest verbose output
 test-results/
 
+# mars functional test run artifacts (regenerable; hardware names sanitized out of repo)
+mars/tests/results/
+
 # Coverage reports
 .coverage
 .coverage.*

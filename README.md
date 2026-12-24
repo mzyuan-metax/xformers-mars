@@ -1,100 +1,180 @@
 # xformers-mars
 
-## 概述
+[中文版](README_CN.md)
 
-xFormers 是 Meta AI Research 开源的可组合 Transformer 算子与组件库：提供
-memory-efficient attention（`xformers.ops.memory_efficient_attention`）、可插拔
-attention 组件（blocksparse / local / global tokens / lambda / linformer / nystrom /
-favor 等）、feedforward（MLP / SwiGLU / MoE）、位置编码（rotary / sine / vocab）、
-checkpoint 工具，以及一批 Triton 加速核（softmax / layer_norm / RMSNorm / dropout /
-fused linear）。本仓库是 xformers 0.0.22 在 Mars HTHPCC 软件栈上的源码移植：
-Python 算子面与组件面完整保留，native 扩展按目标栈能力裁剪构建，GPU attention
-经 `flash_attn` 包委派实现。
+## 1. 概述
 
-> 上游源：[facebookresearch/xformers](https://github.com/facebookresearch/xformers)（BSD 许可证）。
-> **Mars 版本**：`xformers0.0.22-hpcc3.10.2.6` —— 本仓发布版本标识；其余版本线信息见
-> tags 与 [AGENTS.md](AGENTS.md)。
+xFormers is Meta AI Research's composable Transformer operators and components
+library: memory-efficient attention (`xformers.ops.memory_efficient_attention`),
+pluggable attention components (local / global tokens / lambda / linformer /
+nystrom / favor, etc.), feed-forward (MLP / SwiGLU), positional embeddings
+(rotary / sine / vocab), checkpoint utilities, and a family of Triton-accelerated
+kernels (softmax / layer_norm / RMSNorm / dropout / fused linear). This repository
+is a source port of xformers 0.0.22 onto the Mars HTHPCC software stack: the Python
+operator and component surface is fully preserved, the native extension is built as
+pure CPU C++, and GPU attention is delegated to the `flash_attn` package.
 
-## 特性
+> Upstream source: [facebookresearch/xformers](https://github.com/facebookresearch/xformers) (BSD license).
+> The upstream README is preserved at [mars/README.orig.md](mars/README.orig.md).
+
+**版本**：
+
+| 分支 | 上游版本 | 状态 | 要点 |
+|---|---|---|---|
+| `main` | 0.0.22 | 支持 | 当前版本线：CPU-only native + flash_attn 委派 + hcTriton 核 |
+| `0.0.22` | 0.0.22 | 支持 | 与 main 同内容的版本分支 |
+
+## 2. 特性
 
 **支持**：
-- `xformers.ops.memory_efficient_attention`（前向 / causal / 反向）：GPU 上经
-  `flash_attn` 包委派执行，fp16 / bf16 / fp32 输入（fp32 输入按 bf16 计算后还原 fp32 输出）
-- CPU native 算子（`xformers._C`，纯 C++ 构建）：`masked_matmul`（CPU+CUDA，经
-  ATen 通用核）、sputnik 稀疏算子 `sddmm_sputnik` / `spmm_sputnik` /
-  `sparse_softmax_sputnik`（+backward，CPU）
-- Triton 核（hcTriton 后端）：`softmax` / `layer_norm` / `RMSNorm` / `dropout` /
-  `fused_linear` 等（`xformers.triton.*`、`xformers.ops.rmsnorm`、`xformers.ops.rope_padded`）
-- SwiGLU：CPU 全 dtype；GPU fp32（eager 回退路径）
-- 完整 Python API 面：`components`（attention / feedforward / positional_embedding /
-  residual 等组件与 factory 注册体系）、`ops`、`triton`、`sparse`、`checkpoint`、
-  `profiler`、`helpers`
-- fp16 / bf16 / fp32 计算 dtype；INT8 / FP16 / BF16 规格内（本版本线无量化核面）
+
+- `xformers.ops.memory_efficient_attention` (forward / causal / backward): delegated
+  to the `flash_attn` package on GPU; fp16 / bf16 / fp32 inputs (fp32 is computed via
+  a bf16 path and restored to fp32); fp16/bf16 outputs are bit-identical to direct
+  `flash_attn` calls and to torch SDPA references
+- CPU native operators (`xformers._C`, pure C++ build): `masked_matmul` (CPU + CUDA
+  via ATen generic kernels), sputnik sparse operators `sddmm_sputnik` /
+  `spmm_sputnik` / `sparse_softmax_sputnik` (+ backward, CPU)
+- Triton kernels (hcTriton backend): `softmax` / `log_softmax` / `layer_norm` /
+  `FusedLayerNorm` / `RMSNorm` / `dropout` / `FusedDropoutBias` / `FusedLinear`
+  (fused matmul; activation-fused variant is a known platform gap)
+- SwiGLU: all dtypes on CPU; GPU fp32 via the eager fallback path
+- Full Python API surface: `components` (attention / feedforward / positional
+  embeddings / residual and the registration system), `ops`, `triton`, `sparse`,
+  `checkpoint`, `profiler`, `helpers`, `factory`
+- fp16 / bf16 / fp32 compute dtypes
 
 **不支持 / 已知限制**：
-- cutlass FMHA CUDA 核（SM80 32-lane MMA 范式）：不移植，GPU attention 委派
-  `flash_attn`（与上游"dispatch 到其他库"的设计一致）
-- swiglu fused / packed-weight CUDA 核：GPU fp16/bf16 swiglu 不可用（fp32 走 eager）
-- indexing 算子（`index_select` / `scaled_index_add`）：仅有 schema、无实现（上游
-  CUDA-only 实现未随本构建提供）
-- sputnik 稀疏算子的 CUDA 后端：仅 CPU 实现
-- blocksparse attention 组件：依赖的 `triton.ops.blocksparse` 在当前 Triton 版本不存在
-- `xformers.factory` 的 hydra 配置路径需另行安装 `hydra-core`（上游未声明该依赖）
-- FP8 / FP4：非硬件支持（后续世代专属），本版本线无相关核面
 
-**分支与版本特性**：
+- cutlass FMHA CUDA kernels (SM80 32-lane MMA paradigm): not ported; GPU attention
+  is delegated to `flash_attn` (consistent with the upstream "dispatch to external
+  library" design). The reference wheel blueprint itself does not contain these
+  kernels — an honest gap, not a defect regression
+- swiglu fused / packed-weight CUDA kernels: GPU fp16/bf16 swiglu is unavailable
+  (fp32 goes through eager; all dtypes work on CPU)
+- indexing operators (`index_select` / `scaled_index_add`): schema only, no
+  implementation (the upstream CUDA-only implementation is not part of this build;
+  the reference wheel is likewise unusable)
+- sputnik sparse operators' CUDA backend: CPU implementation only (hence the
+  `local` attention component runs on CPU; its GPU path cascades to this gap)
+- blocksparse attention component: the required `triton.ops.blocksparse` does not
+  exist in Triton 3.x (import chain guarded)
+- `rope_padded` and the `FusedLinear` activation-fused branch: hcTriton compiler
+  gaps (`tl.math.pow` not registered; activation inlining compile error) —
+  preliminary assessment, pending deeper investigation
+- `xformers.factory` hydra configuration path requires `hydra-core` separately
+  (not declared upstream; the import itself does not depend on it)
+- FP8 / FP4: not supported by this hardware generation; no related kernel surface
+  in this version line
 
-| 分支 | 版本 | 特性要点 |
-|---|---|---|
-| `main` | 0.0.22 | 当前版本线：CPU-only native + flash_attn 委派 + hcTriton 核 |
-| `0.0.22` | 0.0.22 | 与 main 同内容（版本分支） |
+## 3. 功能
 
-## 编译
+Core capabilities and usage scenarios:
 
-前置条件：Mars HTHPCC 软件栈（SDK + 编译器）+ hpcc 版 PyTorch + 构建 venv；
-native 扩展为纯 C++ 编译（`XFORMERS_MARS_CPU_ONLY=1` 门控），无需 CUDA 工具链。
+- **Memory-efficient attention** (the library's headline feature): scaled-dot-product
+  attention with flash-attn delegation on Mars GPU, including causal masking,
+  backward, 3D (BMK legacy) inputs, head_dim 128, and 1024-length sequences
+- **Composable transformer components**: activation builders, MLP feed-forward,
+  attention builders (registration-based), positional embeddings (sine / rotary),
+  pre-norm residual wrappers
+- **Triton-accelerated kernels** via hcTriton: softmax family, layer norm family,
+  RMSNorm, dropout family, fused linear (matmul)
+- **Sparse utilities**: sputnik CSR operators (CPU), CSR tensor helpers
+
+**测试覆盖情况**（真机 Mars GPU 实测；清单见 `mars/reports/`，复现入口
+`mars/tests/run_all.sh`，逐项数据见 [AGENTS.md](AGENTS.md) §6）：
+
+- 算子：14/28 支持，覆盖率 50.0%——GPU attention 委派（fmha 三方对拍 fp16/bf16
+  位级一致）、CPU native（masked_matmul / sputnik / swiglu）、hcTriton 核全过；
+  cutlass/CUDA 核族为参考蓝图不含的诚实缺口（14 项，原因逐项见
+  [mars/reports/ops-coverage.md](mars/reports/ops-coverage.md)）
+- 函数 API：23/30 支持，支持率 76.7%——ops/components/triton 公开面实测；
+  缺口逐项见 [mars/reports/api-coverage.md](mars/reports/api-coverage.md)
+
+## 4. 提示词
+
+```text
+On a Mars HTHPCC machine, build and verify xformers-mars from source:
+  export HPCC_PATH=/opt/hpcc
+  export XFORMERS_MARS_CPU_ONLY=1
+  export BUILD_VERSION=<mars version identifier, see AGENTS.md section 1>
+  python setup.py bdist_wheel
+  pip install --no-index --no-deps dist/xformers-*.whl
+  bash mars/tests/run_all.sh          # one-click functional tests (6 suites)
+  python mars/samples/attention_mea/demo.py
+Constraints: HPCC_PATH must be set before importing torch; queue GPU work with
+flock and clean up by exact PID; see mars/PROMPT.md for the full prompt.
+```
+
+完整版与约束见 [mars/PROMPT.md](mars/PROMPT.md)。
+
+## 5. 编译
+
+native 扩展为纯 C++ 编译（`XFORMERS_MARS_CPU_ONLY=1` 门控），无需 CUDA 工具链：
 
 ```bash
+export LD_LIBRARY_PATH=/opt/hpcc/ompi/lib:/opt/hpcc/lib64:/opt/hpcc/lib:$LD_LIBRARY_PATH
+export HPCC_PATH=/opt/hpcc
 export XFORMERS_MARS_CPU_ONLY=1
-export BUILD_VERSION=<mars 版本标识，见 AGENTS.md §1>
+export BUILD_VERSION=<mars version identifier, see AGENTS.md section 1>
 python setup.py bdist_wheel
+pip install --no-index --no-deps dist/xformers-*.whl
 ```
 
-完整构建环境、依赖与实机注意事项见 [AGENTS.md](AGENTS.md)。
+详细环境、依赖与注意事项见 [mars/QUICK_START.md](mars/QUICK_START.md)。
 
-## 验证
+## 6. 验证
 
 ```bash
-python verify_xformers.py --outdir <结果目录>
+bash mars/tests/run_all.sh            # full suite (GPU + CPU; flock queueing)
+bash mars/tests/run_all.sh --skip-gpu # CPU-runnable surface only
 ```
 
-测试条件：Mars GPU；环境需 `flash_attn`（GPU attention 委派）与 Triton 运行时
-（`HPCC_PATH` 等，见 AGENTS.md §4）；逐项测试数据见 [AGENTS.md](AGENTS.md) §6。
+测试条件：Mars GPU；环境需 `flash_attn` (GPU attention delegation) and the Triton
+runtime (`HPCC_PATH` etc., see [AGENTS.md](AGENTS.md) §4). Per-case data in
+[AGENTS.md](AGENTS.md) §6; suite layout and interpretation in
+[mars/docs/TESTING.md](mars/docs/TESTING.md).
 
-## 运行
+## 7. 运行（Demo）
 
 ```bash
-pip install xformers-<版本标识>-cp312-cp312-linux_x86_64.whl
-python -c "
-import torch, xformers
-q = torch.randn(2, 128, 8, 64, dtype=torch.float16, device='cuda')
-out = xformers.ops.memory_efficient_attention(q, q, q)
-print(out.shape)
-"
+export HPCC_PATH=/opt/hpcc
+python mars/samples/attention_mea/demo.py      # attention three-way comparison
+python mars/samples/triton_kernels/demo.py     # hcTriton kernel samples
 ```
 
-- Demo 案例：上方单行注意力示例；`verify_xformers.py` 覆盖全部支持面
+Demo 案例清单见 [mars/samples/README.md](mars/samples/README.md)；详细运行说明
+见 [mars/QUICK_START.md](mars/QUICK_START.md)。
+
 - 模型：无端到端模型验证（算子库定位；组件面以 import/构建级验证为准）
-- 算子性能：fmha 经 `flash_attn` 委派（性能随该包）；Triton 核为功能级验证，
-  未做专项性能基线
+- 算子性能：fmha 经 `flash_attn` 委派（性能随该包）；吞吐绝对值与委派开销见
+  [mars/PERF.md](mars/PERF.md)
 
-## Release 情况
+## 8. Requirements
+
+- **硬件**：Mars GPU
+- **软件门槛**：HTHPCC SDK ≥ 3.10.2.6（驱动与 SDK 预装）
+- **关键依赖**：
+
+| 依赖 | 版本 | 说明 |
+|---|---|---|
+| PyTorch (hpcc build) | 2.13.1 | Mars HTHPCC 栈提供 |
+| Triton (hcTriton) | 3.6 | Mars HTHPCC 栈提供（运行时 JIT） |
+| [flash-attention-mars](https://github.com/mzyuan-metax/flash-attention-mars) | 2.6.3 | GPU attention 委派目标 |
+| numpy / scipy | 2.5.5 / 1.18.1 | 运行依赖 |
+| tqdm | 4.70.2 | flash_attn import 链依赖 |
+
+精确版本锁定见 [mars/requirements.txt](mars/requirements.txt)；安装脚本
+[mars/scripts/install_deps.sh](mars/scripts/install_deps.sh)（离线感知）。
+
+## 9. Release 情况
 
 各版本以 tag 发布，预编译 wheel 见附件；见 [Releases](../../releases) 页。
-许可与引用：见 [LICENSE](LICENSE)（BSD 许可证）；若对您的研究有帮助，请引用原始工作
-（上游 bibtex 见 https://github.com/facebookresearch/xformers#citation ）。
+许可与引用：见 [LICENSE](LICENSE) (BSD license); if this work helps your research,
+please cite the original work (upstream bibtex at
+https://github.com/facebookresearch/xformers#citation ).
 
-## Disclaimer / 免责声明
+## 免责声明 / Disclaimer
 
 本仓库代码基于上游开源项目适配修改，仅供研究测试使用。运行产生的任何系统异常、GPU 硬件损坏、数据丢失等风险，均由使用者自行承担，仓库维护者不承担相关责任。使用即表示同意本声明。联系邮箱：labelnet@foxmail.com。
 
