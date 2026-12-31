@@ -9,11 +9,20 @@ memory-efficient attention（`xformers.ops.memory_efficient_attention`）、可�
 attention 组件（local / global tokens / lambda / linformer / nystrom / favor 等）、
 feed-forward（MLP / SwiGLU）、位置编码（rotary / sine / vocab）、checkpoint 工具，
 以及一批 Triton 加速核（softmax / layer_norm / RMSNorm / dropout / fused linear）。
-本仓库是 xformers 0.0.22 在 Mars HTHPCC 软件栈上的源码移植：Python 算子面与组件面
-完整保留，native 扩展按纯 CPU C++ 构建，GPU attention 经 `flash_attn` 包委派实现。
 
 > 上游源：[facebookresearch/xformers](https://github.com/facebookresearch/xformers)（BSD 许可证）。
 > 上游 README 原样备份于 [mars/README.orig.md](mars/README.orig.md)。
+
+本仓库是 xformers 0.0.22 在 Mars HTHPCC 软件栈上的源码移植：
+
+1. **Python 面完整保留**：算子面、组件面与注册体系按上游保留
+2. **native 扩展为纯 CPU C++**：g++ 直编（CPU-only 门控，13 个编译单元），无设备代码
+3. **GPU attention 经 `flash_attn` 包委派**：`memory_efficient_attention` 在 GPU 上
+   派发至外部 flash-attention 包
+4. **Triton 核走 hcTriton**：运行时 JIT 编译到 Mars GPU
+5. **cutlass/CUDA 面为诚实缺口**：参考蓝图本身不含这些核，缺口如实呈现、不夸大
+
+**版本**：
 
 **版本**：
 
@@ -87,13 +96,17 @@ feed-forward（MLP / SwiGLU）、位置编码（rotary / sine / vocab）、check
 
 ```text
 在 Mars HTHPCC 真机上从源码构建并验证 xformers-mars：
-  export HPCC_PATH=/opt/hpcc
-  export XFORMERS_MARS_CPU_ONLY=1
-  export BUILD_VERSION=<mars 版本标识，见 AGENTS.md 第 1 节>
-  python setup.py bdist_wheel
-  pip install --no-index --no-deps dist/xformers-*.whl
-  bash mars/tests/run_all.sh          # 一键功能测试（六套件）
-  python mars/samples/attention_mea/demo.py
+  1. 检测环境：Mars GPU 驱动与 HTHPCC SDK 在位（ht-smi）；
+  2. 获取源码：git clone https://github.com/mzyuan-metax/xformers-mars.git；
+  3. 编译安装：
+       export HPCC_PATH=/opt/hpcc
+       export XFORMERS_MARS_CPU_ONLY=1
+       export BUILD_VERSION=<mars 版本标识，见 AGENTS.md 第 1 节>
+       python setup.py bdist_wheel
+       pip install --no-index --no-deps dist/xformers-*.whl
+  4. 验证并运行 Demo：
+       bash mars/tests/run_all.sh    # 一键功能测试（六套件）
+       python mars/samples/attention_mea/demo.py
 约束：HPCC_PATH 必须先于 import torch；GPU 测试 flock 排队、精确 PID 清理；
 完整提示词见 mars/PROMPT.md。
 ```
